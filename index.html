@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Country Map Practice</title>
+<style>
+body{font-family:system-ui,Arial;margin:0;background:#f4f7fb;color:#152238} header{background:#10233d;color:white;padding:18px 24px;font-size:22px;font-weight:700}
+.wrap{max-width:1200px;margin:20px auto;padding:0 16px}.groups{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button{border:1px solid #b9c7da;background:white;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}button.active{background:#2563eb;color:white}
+.card{background:white;border-radius:14px;padding:18px;box-shadow:0 2px 10px #0001}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#country{font-size:28px;font-weight:800}.stats{font-weight:700}.mapbox{margin-top:14px;background:#cfe9fb;border-radius:12px;overflow:hidden;position:relative}
+svg{width:100%;height:auto;display:block} path{fill:#f8fafc;stroke:#8091a8;stroke-width:.4;cursor:pointer}path:hover{fill:#dbeafe}
+.correct{fill:#4ade80!important}.wrong{fill:#fb7185!important}.msg{min-height:28px;margin-top:12px;font-weight:700}
+.small{font-size:13px;color:#52647c}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head><body>
+<header>🌎 Country Map Practice</header>
+<div class="wrap">
+<div class="groups" id="groups"></div>
+<div class="card">
+ <div class="top"><div><div class="small">Click this country:</div><div id="country">Choose a group</div></div><div class="stats" id="stats"></div></div>
+ <div class="mapbox" id="mapbox"><div style="padding:70px;text-align:center">Loading map…</div></div>
+ <div class="msg" id="msg"></div>
+ <div class="controls"><button onclick="skipCountry()">Skip / Next</button><button onclick="showAnswer()">Show Answer</button><button onclick="restart()">Restart group</button></div>
+</div></div>
+<script>
+const groups = [
+["Afghanistan","Armenia","Bangladesh","Cambodia","China","India","Iran","Iraq","Japan","Jordan"],
+["Korea","Mongolia","Oman","Pakistan","Philippines","Russia","Saudi Arabia","Syria","Thailand","Turkey"],
+["Vietnam","Algeria","Cameroon","Ivory Coast","DR Congo","Egypt","Ethiopia","Ghana","Libya","Mali"],
+["Morocco","Nigeria","Sierra Leone","South Africa","Zimbabwe","Costa Rica","Honduras","Mexico","Argentina","Brazil"],
+["Colombia","Peru","Venezuela","Austria","Bosnia and Herzegovina","Czech Republic","France","Germany","Greece","Hungary"],
+["Italy","Netherlands","Norway","Poland","Portugal","Spain","Ukraine","United Kingdom"]
+];
+const aliases={"Korea":"South Korea","Ivory Coast":"Côte d'Ivoire","DR Congo":"Dem. Rep. Congo","Czech Republic":"Czechia"};
+let gi=-1, order=[], idx=0, score=0, locked=false, svg;
+const G=document.getElementById("groups");
+groups.forEach((g,i)=>{let b=document.createElement("button");b.textContent=`Group ${i+1} (${g.length})`;b.onclick=()=>selectGroup(i);G.appendChild(b)});
+function selectGroup(i){gi=i;[...G.children].forEach((b,j)=>b.classList.toggle("active",i===j));restart()}
+function restart(){if(gi<0)return;order=[...groups[gi]].sort(()=>Math.random()-.5);idx=0;score=0;newRound()}
+function newRound(){if(gi<0)return;if(idx>=order.length){document.getElementById("country").textContent="Finished!";document.getElementById("msg").textContent=`Score: ${score}/${order.length}`;return}
+locked=false;document.querySelectorAll("path").forEach(p=>p.classList.remove("correct","wrong"));document.getElementById("country").textContent=order[idx];document.getElementById("msg").textContent="";update()}
+function skipCountry(){
+ if(gi<0 || idx>=order.length)return;
+ idx++;
+ newRound();
+}
+function showAnswer(){
+ if(gi<0 || idx>=order.length)return;
+ locked=true;
+ let target=aliases[order[idx]]||order[idx];
+ let found=null;
+ document.querySelectorAll("path").forEach(p=>{
+   let name=p.getAttribute("name")||p.getAttribute("data-name")||p.id||"";
+   if(norm(name)===norm(target)) found=p;
+ });
+ if(found){
+   found.classList.add("correct");
+   document.getElementById("msg").textContent=`📍 ${order[idx]} is highlighted in green.`;
+   try{ found.scrollIntoView({behavior:"smooth",block:"center",inline:"center"}); }catch(e){}
+ }else{
+   document.getElementById("msg").textContent=`Could not highlight ${order[idx]} on this map.`;
+ }
+}
+function update(){document.getElementById("stats").textContent=gi<0?"":`${Math.min(idx+1,order.length)} / ${order.length} • Score ${score}`}
+function norm(s){return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"")}
+function clickCountry(e){if(locked||gi<0)return;let p=e.target.closest("path");if(!p)return;let name=p.getAttribute("name")||p.getAttribute("data-name")||p.id||"";let target=aliases[order[idx]]||order[idx];
+if(norm(name)===norm(target)){p.classList.add("correct");score++;document.getElementById("msg").textContent="✅ Correct!";locked=true;idx++;update();setTimeout(newRound,650)}
+else{p.classList.add("wrong");document.getElementById("msg").textContent=`❌ That's ${name||"not it"}. Try again.`;setTimeout(()=>p.classList.remove("wrong"),500)}}
+fetch("https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson").then(r=>r.json()).then(data=>{
+let w=1000,h=520;let s=`<svg viewBox="0 0 ${w} ${h}" aria-label="World map">`;
+function proj(c){let lon=c[0],lat=c[1];return [(lon+180)/360*w,(90-lat)/180*h]}
+function ring(coords){return coords.map((c,i)=>{let [x,y]=proj(c);return (i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}).join(" ")+"Z"}
+data.features.forEach(f=>{let d="";let g=f.geometry;if(g.type==="Polygon")g.coordinates.forEach(r=>d+=ring(r));else if(g.type==="MultiPolygon")g.coordinates.forEach(poly=>poly.forEach(r=>d+=ring(r)));let n=f.properties.name||"";s+=`<path name="${n.replaceAll('"','&quot;')}" d="${d}"/>`});s+="</svg>";document.getElementById("mapbox").innerHTML=s;document.querySelector("svg").addEventListener("click",clickCountry)
+}).catch(()=>document.getElementById("mapbox").innerHTML="<div style='padding:60px'>Could not load the map. Check your internet connection and refresh.</div>");
+</script></body></html>
