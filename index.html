@@ -32,7 +32,12 @@ const groups = [
 ["Colombia","Peru","Venezuela","Austria","Bosnia and Herzegovina","Czech Republic","France","Germany","Greece","Hungary"],
 ["Italy","Netherlands","Norway","Poland","Portugal","Spain","Ukraine","United Kingdom"]
 ];
-const aliases={"Korea":"South Korea","Ivory Coast":"Côte d'Ivoire","DR Congo":"Dem. Rep. Congo","Czech Republic":"Czechia"};
+const aliases={
+"Korea":["South Korea","Republic of Korea","Korea"],
+"Ivory Coast":["Côte d'Ivoire","Ivory Coast","Cote d'Ivoire"],
+"DR Congo":["Democratic Republic of the Congo","Dem. Rep. Congo","DR Congo","Congo, Dem. Rep."],
+"Czech Republic":["Czechia","Czech Republic"]
+};
 let gi=-1, order=[], idx=0, score=0, locked=false, svg;
 const G=document.getElementById("groups");
 groups.forEach((g,i)=>{let b=document.createElement("button");b.textContent=`Group ${i+1} (${g.length})`;b.onclick=()=>selectGroup(i);G.appendChild(b)});
@@ -48,11 +53,12 @@ function skipCountry(){
 function showAnswer(){
  if(gi<0 || idx>=order.length)return;
  locked=true;
- let target=aliases[order[idx]]||order[idx];
+ let targets=aliases[order[idx]]||[order[idx]];
+if(!Array.isArray(targets)) targets=[targets];
  let found=null;
  document.querySelectorAll("path").forEach(p=>{
    let name=p.getAttribute("name")||p.getAttribute("data-name")||p.id||"";
-   if(norm(name)===norm(target)) found=p;
+   if(targets.some(t=>norm(name)===norm(t))) found=p;
  });
  if(found){
    found.classList.add("correct");
@@ -64,8 +70,8 @@ function showAnswer(){
 }
 function update(){document.getElementById("stats").textContent=gi<0?"":`${Math.min(idx+1,order.length)} / ${order.length} • Score ${score}`}
 function norm(s){return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"")}
-function clickCountry(e){if(locked||gi<0)return;let p=e.target.closest("path");if(!p)return;let name=p.getAttribute("name")||p.getAttribute("data-name")||p.id||"";let target=aliases[order[idx]]||order[idx];
-if(norm(name)===norm(target)){p.classList.add("correct");score++;document.getElementById("msg").textContent="✅ Correct!";locked=true;idx++;update();setTimeout(newRound,650)}
+function clickCountry(e){if(locked||gi<0)return;let p=e.target.closest("path");if(!p)return;let name=p.getAttribute("name")||p.getAttribute("data-name")||p.id||"";let targets=aliases[order[idx]]||[order[idx]]; if(!Array.isArray(targets)) targets=[targets];
+if(targets.some(t=>norm(name)===norm(t))){p.classList.add("correct");score++;document.getElementById("msg").textContent="✅ Correct!";locked=true;idx++;update();setTimeout(newRound,650)}
 else{p.classList.add("wrong");document.getElementById("msg").textContent=`❌ That's ${name||"not it"}. Try again.`;setTimeout(()=>p.classList.remove("wrong"),500)}}
 fetch("https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson").then(r=>r.json()).then(data=>{
 let w=1000,h=520;let s=`<svg viewBox="0 0 ${w} ${h}" aria-label="World map">`;
