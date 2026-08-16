@@ -82,3 +82,4 @@ function ring(coords){return coords.map((c,i)=>{let [x,y]=proj(c);return (i?"L":
 data.features.forEach(f=>{let d="";let g=f.geometry;if(g.type==="Polygon")g.coordinates.forEach(r=>d+=ring(r));else if(g.type==="MultiPolygon")g.coordinates.forEach(poly=>poly.forEach(r=>d+=ring(r)));let n=f.properties.name||"";s+=`<path name="${n.replaceAll('"','&quot;')}" d="${d}"/>`});s+="</svg>";document.getElementById("mapbox").innerHTML=s;document.querySelector("svg").addEventListener("click",clickCountry)
 }).catch(()=>document.getElementById("mapbox").innerHTML="<div style='padding:60px'>Could not load the map. Check your internet connection and refresh.</div>");
 </script></body></html>
+
