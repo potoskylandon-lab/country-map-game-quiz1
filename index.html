@@ -32,15 +32,17 @@ const groups = [
 ["Colombia","Peru","Venezuela","Austria","Bosnia and Herzegovina","Czech Republic","France","Germany","Greece","Hungary"],
 ["Italy","Netherlands","Norway","Poland","Portugal","Spain","Ukraine","United Kingdom"]
 ];
+ groups.push(groups.flat());
 const aliases={
 "Korea":["South Korea","Republic of Korea","Korea"],
 "Ivory Coast":["Côte d'Ivoire","Ivory Coast","Cote d'Ivoire"],
 "DR Congo":["Democratic Republic of the Congo","Dem. Rep. Congo","DR Congo","Congo, Dem. Rep."],
-"Czech Republic":["Czechia","Czech Republic"]
+"Czech Republic":["Czechia","Czech Republic"], 
+"United Kingdom":["England","United Kingdom","UK","Great Britain"]
 };
 let gi=-1, order=[], idx=0, score=0, locked=false, svg;
 const G=document.getElementById("groups");
-groups.forEach((g,i)=>{let b=document.createElement("button");b.textContent=`Group ${i+1} (${g.length})`;b.onclick=()=>selectGroup(i);G.appendChild(b)});
+groups.forEach((g,i)=>{let b=document.createElement("button");b.textContent=i===groups.length-1?`All Countries (${g.length})`:`Group ${i+1} (${g.length})`;b.onclick=()=>selectGroup(i);G.appendChild(b)});
 function selectGroup(i){gi=i;[...G.children].forEach((b,j)=>b.classList.toggle("active",i===j));restart()}
 function restart(){if(gi<0)return;order=[...groups[gi]].sort(()=>Math.random()-.5);idx=0;score=0;newRound()}
 function newRound(){if(gi<0)return;if(idx>=order.length){document.getElementById("country").textContent="Finished!";document.getElementById("msg").textContent=`Score: ${score}/${order.length}`;return}
